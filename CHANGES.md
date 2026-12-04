@@ -35,3 +35,15 @@ First entry of this change log. Earlier versions are on npm and in the git histo
   a type-only import of `seneca` (B10).
 * The tests load plugins by their full names (`@seneca/gateway`, B14) and
   check the auth cookie built from the `auth.cookie` option.
+* Tests run on the Node.js test runner (`node:test`) with
+  `node:assert/strict` instead of jest 29. The tests stay in TypeScript:
+  `npm test` compiles them with `src/` into `dist-test/` (`tsc -p test`,
+  ignored by git) and runs them, with a coverage report of `src/` and no
+  threshold. The 6 tests are the same. `toMatchObject` is
+  `partialDeepStrictEqual` and `toEqual` is `equal`. The `eventhandler`
+  test expects `event: undefined` in the reply, the value the code
+  gives: the trigger is `msg.request`, and jest's `toMatchObject`
+  accepted `event: {}` for an undefined value. jest,
+  `@types/jest`, esbuild, es-jest, `jest.config.js` and the `test-watch`
+  script are removed. `@types/node` `^24.0.0` is a development
+  dependency. The repository has an `.nvmrc` that selects Node.js 24.
