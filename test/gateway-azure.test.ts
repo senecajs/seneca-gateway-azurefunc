@@ -1,4 +1,7 @@
 
+import { describe, test } from 'node:test'
+import assert from 'node:assert/strict'
+
 import GatewayAzure from '../src/gateway-azure'
 
 const Seneca = require('seneca')
@@ -49,7 +52,7 @@ describe('gateway-azure', () => {
     
     out.body = out.body.replace(/,"meta\$":\{"id":".*"\}/, '')
 
-    expect(out).toMatchObject({
+    assert.partialDeepStrictEqual(out, {
       "body": "{\"x\":2,\"y\":99}",
       "headers": {
         "Access-Control-Allow-Origin": "*",
@@ -63,7 +66,7 @@ describe('gateway-azure', () => {
     out.body =
       out.body.replace(/"id":"[^"]+"/g, '\"id\":\"METAID\"')
 
-    expect(out).toMatchObject({
+    assert.partialDeepStrictEqual(out, {
       "body": "{\"meta$\":{\"id\":\"METAID\",\"error\":true},\"name\":\"Error\",\"id\":\"METAID\",\"code\":\"act_not_found\"}",
       "headers": {
         "Access-Control-Allow-Origin": "*",
@@ -91,7 +94,7 @@ describe('gateway-azure', () => {
       })
       .act('sys:gateway,add:hook,hook:fixed', { action: { y: 99 } })
       .message('foo:1', async function(m: any) {
-        expect(m.gateway.headers['foo-bar']).toEqual('Zed')
+        assert.equal(m.gateway.headers['foo-bar'], 'Zed')
         return { x: m.x, y: m.y }
       })
 
@@ -108,7 +111,7 @@ describe('gateway-azure', () => {
     let out = await handler(evmock({ foo: 1, x: 2 }, { 'Foo-Bar': 'Zed' }), ctxmock)
     out.body = out.body.replace(/,"meta\$":\{"id":".*"\}/, '')
 
-    expect(out).toMatchObject({
+    assert.partialDeepStrictEqual(out, {
       "body": "{\"x\":2,\"y\":99}",
       "headers": {
         "Access-Control-Allow-Origin": "foo",
@@ -139,11 +142,11 @@ describe('gateway-azure', () => {
 
     // The cookie fields are the defaults (an open object) plus the option.
     let out = await handler({ body: { login: 1 }, headers: {} }, {})
-    expect(out.headers['Set-Cookie']).toEqual(
+    assert.equal(out.headers['Set-Cookie'],
       'seneca-auth=TOKEN; Max-Age=1000; Path=/; HttpOnly; Secure; SameSite=None')
 
     out = await handler({ body: { logout: 1 }, headers: {} }, {})
-    expect(out.headers['Set-Cookie']).toEqual(
+    assert.equal(out.headers['Set-Cookie'],
       'seneca-auth=NONE; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT')
   })
 
@@ -180,7 +183,9 @@ describe('gateway-azure', () => {
 
     let out = res.out
 
-    expect(out).toMatchObject({ ok: true, bar: 2, event: {} })
+    // The event handler passes the trigger as msg.request, so msg.event
+    // is undefined. Under jest, toMatchObject accepted { event: {} } here.
+    assert.partialDeepStrictEqual(out, { ok: true, bar: 2, event: undefined })
   })
 
 
@@ -229,7 +234,7 @@ describe('gateway-azure', () => {
     let out = await handler(event, ctxmock)
     out.body = out.body.replace(/,"meta\$":\{"id":".*"\}/, '')
 
-    expect(out).toMatchObject({
+    assert.partialDeepStrictEqual(out, {
       "body": "{\"x\":2,\"y\":\"1\"}",
       "statusCode": 200,
     })
